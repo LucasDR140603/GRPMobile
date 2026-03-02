@@ -16,14 +16,8 @@ class DatosUsuario extends StatefulWidget {
 }
 
 class _MyWidgetState extends State<DatosUsuario> {
-  String nombre="";
-  String apellido1="";
-  String apellido2="";
-  String nick="";
   String clave="";
   String clave_repe="";
-  String email="";
-  String telefono="";
   Datos? d;
   double imgsize=100;
   XFile? foto;
@@ -32,14 +26,6 @@ class _MyWidgetState extends State<DatosUsuario> {
   void initState() {
     super.initState();
     d=context.read<Datos>();
-    setState((){
-      nombre=d!.usuario['nombre'];
-      apellido1=d!.usuario['apellido1'];
-      apellido2=d!.usuario['apellido2'];
-      nick=d!.usuario['nick'];
-      email=d!.usuario['email'];
-      telefono=d!.usuario['telefono'];
-    });
   }
   void show(){
     showDialog(context: context, builder:(BuildContext context){
@@ -64,21 +50,50 @@ class _MyWidgetState extends State<DatosUsuario> {
     });
     await api.put('Usuarios/${d!.usuario['id']}/Perfil',data: formData);
   }
-  void editarNick()async{
+  void editar(List<String> campos,String titulo)async{
     showDialog(context: context, builder: (context){
-      nick=context.read<Datos>().usuario['nick'];
+      var d=context.read<Datos>();
+      List<String> valores=List.from(campos.map((x)=>d.usuario[x.toLowerCase()]));
       return AlertDialog(
-        title: Text('Editar Nick'),
-        content: Input(value: nick,onChanged: (s){nick=s;},),
+        title: Text('Editar $titulo'),
+        content: column(List.from(campos.map((x)=>Input(label: x,max:x.toLowerCase()=='telefono'?9:-1,tipo: x.toLowerCase()=='telefono'?TextInputType.phone:x.toLowerCase()=='email'?TextInputType.emailAddress:TextInputType.name,value: valores[campos.indexOf(x)],onChanged: (s){valores[campos.indexOf(x)]=s;},)))),
         actions: [TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text('Cancelar')),TextButton(onPressed: ()async{
-          Map<String,dynamic> usuario=context.read<Datos>().usuario;
-          usuario.remove('perfil');
           try{
-            await api.put('Usuarios',data:{...usuario,'nick':nick});
+            for (String campo in campos){
+              await api.put('Usuarios/$campo',data:{'valor':valores[campos.indexOf(campo)]});
+            }
             Navigator.of(context).pop();
           }
           catch(e){
-            error(context,'Nick repetido');
+            error(context,'$titulo repetido');
+          }
+        },child: Text('Confirmar'),)],
+      );
+    });
+  }
+  void cambiar_clave()async{
+    showDialog(context:context,builder:(context){
+      return AlertDialog(
+        title: Text('Cambiar Contraseña'),
+        content:column([
+          Input(value: clave,label: "Contraseña",obscure: true,onChanged: (s){clave=s;},),
+          Input(value: clave_repe,label: "Repetir Contraseña",obscure: true,onChanged: (s){clave_repe=s;},),
+        ]),
+        actions: [TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text('Cancelar')),TextButton(onPressed: ()async{
+          try{
+            if (!comprobar_clave(clave)){
+              error(context,"La contraseña debe tener como mínimo 8 caracteres, una mayúscula, una minúscula, un nº y un símbolo");
+            }
+            else if (clave!=clave_repe){
+              error(context,"Las contraseñas no coinciden");
+            }
+            else{
+              await api.put('Usuarios/Clave',data: {'valor':clave});
+              Navigator.of(context).pop();
+            }
+          }
+          catch(e){
+            error(context,'Contraseña repetida');
           }
         },child: Text('Confirmar'),)],
       );
@@ -88,7 +103,7 @@ class _MyWidgetState extends State<DatosUsuario> {
   Widget build(BuildContext context) {
     var datos=context.watch<Datos>();
     dynamic usuario=datos.usuario;
-    return Center(child:column(pv:15,ph:15,mv:15,mh:15,fondo:dark,[
+    return column(pv:15,ph:15,mv:15,mh:15,fondo:dark,[
       Center(child:ClipRRect(borderRadius: BorderRadius.circular(2000),child:Material(
         color: Colors.transparent,
         child: InkWell(
@@ -96,21 +111,12 @@ class _MyWidgetState extends State<DatosUsuario> {
           child: Container(padding: EdgeInsets.all(10),child:ClipRRect(borderRadius: BorderRadius.circular(2000),child:usuario['perfil']==null?Image.asset("assets/img/ic_user.png",width: imgsize,fit: BoxFit.cover,):Image.memory(width: imgsize,height: imgsize,fit:BoxFit.fill,base64Decode(usuario['perfil'])),
         )),
       )))),
-      //ListTile(title: Text(datos.usuario['nick']),trailing: Icon(Icons.edit),onTap: editarNick,),
-      //ListTile(title: Text('${datos.usuario['nombre']} ${datos.usuario['apellido1']} ${datos.usuario['apellido2']}'),trailing: Icon(Icons.edit),onTap: (){},),
-      //ListTile(leading: Icon(Icons.email),title: Text(datos.usuario['email']),trailing: Icon(Icons.edit),onTap: (){},),
-      //ListTile(leading: Icon(Icons.phone),title: Text(datos.usuario['telefono']),trailing: Icon(Icons.edit),onTap: (){},),
-      //ElevatedButton(child: Text('Cambiar contraseña'),onPressed: (){},),
-      Input(value: nombre,label: "Nombre",onChanged: (s){nombre=s;},),
-      Input(value: apellido1,label: "1º Apellido",onChanged: (s){apellido1=s;},),
-      Input(value: apellido2,label: "2º Apellido",onChanged: (s){apellido2=s;},),
-      Input(value: nick,label: "Nick",onChanged: (s){nick=s;},),
-      Input(value: clave,label: "Contraseña",obscure: true,onChanged: (s){clave=s;},),
-      Input(value: clave_repe,label: "Repetir Contraseña",obscure: true,onChanged: (s){clave_repe=s;},),
-      Input(value: email,label: "Email",tipo: TextInputType.emailAddress,onChanged: (s){email=s;},),
-      Input(value: telefono,label: "Teléfono",tipo: TextInputType.phone, max:9,onChanged: (s){telefono=s;},),
+      ListTile(title: Text(datos.usuario['nick']),trailing: Icon(Icons.edit),onTap:(){editar(['Nick'],'Nick');},),
+      ListTile(title: Text('${datos.usuario['nombre']} ${datos.usuario['apellido1']} ${datos.usuario['apellido2']}'),trailing: Icon(Icons.edit),onTap: (){editar(['Nombre','Apellido1','Apellido2'],'Nombre completo');},),
+      ListTile(leading: Icon(Icons.email),title: Text(datos.usuario['email']),trailing: Icon(Icons.edit),onTap: (){editar(['Email'],'Email');},),
+      ListTile(leading: Icon(Icons.phone),title: Text(datos.usuario['telefono']),trailing: Icon(Icons.edit),onTap: (){editar(['Telefono'],'Teléfono');},),
       Row(mainAxisSize: MainAxisSize.min,spacing: 10,children:[Icon(Icons.verified),Text('Administrador: ${usuario['administrador']?'Sí':'No'}',textScaler: TextScaler.linear(1))],),
-      TextButton(onPressed: (){datos.registrar(context, nombre, apellido1, apellido2, nick, clave, clave_repe, email, telefono,actualizacion: true);}, child: Text("Guardar cambios"))
-    ]));
+      ElevatedButton(child: Text('Cambiar Contraseña'),onPressed: (){cambiar_clave();},),
+    ]);
   }
 }
