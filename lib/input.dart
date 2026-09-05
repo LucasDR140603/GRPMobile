@@ -10,7 +10,8 @@ class Input extends StatefulWidget {
   final bool obscure;
   final int max;
   final TextInputType tipo;
-  const Input({super.key,this.value="",this.label="",this.controller,this.onChanged,this.obscure=false,this.max=-1,this.tipo=TextInputType.name});
+  final int flex;
+  const Input({super.key,this.value="",this.label="",this.controller,this.onChanged,this.obscure=false,this.max=-1,this.tipo=TextInputType.name,this.flex=1});
 
   @override
   State<Input> createState() => _MyWidgetState();
@@ -21,7 +22,7 @@ class _MyWidgetState extends State<Input> {
   bool obscure2=true;
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return Flexible(flex:widget.flex,child:TextField(
       cursorColor: gold,
       controller: controller,
       minLines: 1,
@@ -37,10 +38,10 @@ class _MyWidgetState extends State<Input> {
           borderSide: BorderSide(color: lightgold)
         ),
         focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: lightgold)
+          borderSide: BorderSide(color: gold)
         ),
         suffixIcon: widget.obscure?IconButton(style: ButtonStyle(backgroundColor: WidgetStatePropertyAll(Color.fromARGB(0, 0, 0, 0))),onPressed: (){setState((){obscure2=!obscure2;});}, icon: Icon(obscure2?Icons.visibility:Icons.visibility_off,color: gold,)):null
       ),
-    );
+    ));
   }
 }

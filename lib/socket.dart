@@ -8,7 +8,7 @@ class SocketService{
     final rt=TokenService.refreshToken;
     if (rt==null) return "ERROR";
     try{
-      final res=await api.post('Refresh',data:{"refreshToken":rt});
+      final res=await api.post('refresh',data:{"refreshToken":rt});
       final token=res.data['token'];
       await TokenService.saveToken(token);
       return token;
@@ -18,9 +18,11 @@ class SocketService{
     }
   }
   static Future<void> connect() async{
+    print('iniciando conexion');
     if(_socket!=null){
       print("Limpiando socket antiguo...");
       _socket!.clearListeners();
+      _socket!.disconnect();
       _socket!.dispose();
       _socket = null;
     }
@@ -36,30 +38,28 @@ class SocketService{
         .setTransports(['websocket'])
         .setAuth({"token":token})
         .disableAutoConnect()
+        .enableForceNew()
         .build()
     );
-    _socket!.on('error', (data)async{
-      print('error ${data.toString()}');
-      if(data.toString().contains("TOKEN_INVALIDO")){
-        final newToken=await _refreshToken();
-        if(newToken!="ERROR"){
-          _socket!.auth={"token":newToken};
-          _socket!.connect();
-        }
-      }
-    });
     _socket!.onConnect((_) {
-      print("Conectado al servidor: ${_socket!.id}");
+      print("Conectado al servidor: ${_socket!.id} - HashCode: ${_socket!.hashCode}");
+      print(_socket!.io.engine?.transport?.name);
+    });
+    _socket!.onError((err){
+      print('error ${err.toString()}');
     });
     _socket!.onConnectError((err)async{
       print("ERROR ${err.toString()}");
-      if(err.toString().contains("TOKEN_INVALIDO")){
+      if(["TOKEN_INVÁLIDO","TOKEN_EXPIRED"].contains(err['message'])){
         final newToken=await _refreshToken();
         if(newToken!="ERROR"){
           _socket!.auth={"token":newToken};
           _socket!.connect();
         }
       }
+    });
+    _socket!.onDisconnect((reason) {
+      print("DISCONNECT: $reason");
     });
     _socket!.connect();
   }

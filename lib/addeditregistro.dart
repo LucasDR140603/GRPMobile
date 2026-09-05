@@ -25,7 +25,6 @@ class _MyWidgetState extends State<AddEditRegistro> {
   String descripcion="";
   String observaciones="";
   bool terminado=false;
-  dynamic gasto;
   TextEditingController controlador_observaciones=TextEditingController();
   TextEditingController c_km=TextEditingController();
   TextEditingController c_desplazamiento=TextEditingController();
@@ -164,22 +163,22 @@ class _MyWidgetState extends State<AddEditRegistro> {
   }
   void postCliente(dynamic cli,dynamic cen,dynamic pro,BuildContext parentContext)async{
     try{
-      await api.post('Clientes',data: cli);
+      await api.post('clientes',data: cli);
       try{
-        await api.post('Centros',data: cen);
+        await api.post('centros',data: cen);
         try{
-          await api.post('Proyectos',data: pro);
+          await api.post('proyectos',data: pro);
           cliente.value=context.read<Datos>().clientes.where((x)=>x['id'].toString().toLowerCase()==cli['id'].toString().toLowerCase()).toList()[0];
           Navigator.of(context).pop();
           Navigator.of(parentContext).pop();
         }
         catch(ex){
-          api.delete('Clientes/${cli['id']}');
+          api.delete('clientes/${cli['id']}');
           error(context, "Proyecto ya existente");
         }
       }
       catch(ex){
-        api.delete('Clientes/${cli['id']}');
+        api.delete('clientes/${cli['id']}');
         error(context, "Centro ya existente");
       }
     }
@@ -189,9 +188,9 @@ class _MyWidgetState extends State<AddEditRegistro> {
   }
   void postCentro(dynamic cen,dynamic pro,BuildContext parentContext)async{
     try{
-      await api.post('Centros',data: cen);
+      await api.post('centros',data: cen);
       try{
-        await api.post('Proyectos',data: pro);
+        await api.post('proyectos',data: pro);
         setState((){
           centro.value=context.read<Datos>().centros.where((x)=>x['id'].toString().toLowerCase()==cen['id'].toString().toLowerCase()).toList()[0];
         });
@@ -199,7 +198,7 @@ class _MyWidgetState extends State<AddEditRegistro> {
         Navigator.of(parentContext).pop();
       }
       catch(ex){
-        api.delete('Centros/${cen['id']}');
+        api.delete('centros/${cen['id']}');
         error(context, "Proyecto ya existente");
       }
     }
@@ -209,7 +208,7 @@ class _MyWidgetState extends State<AddEditRegistro> {
   }
   void postProyecto(dynamic pro,BuildContext parentContext)async{
     try{
-      await api.post('Proyectos',data: pro).then((res)=>{
+      await api.post('proyectos',data: pro).then((res)=>{
         setState((){
           proyecto.value=context.read<Datos>().proyectos.where((x)=>x['id'].toString().toLowerCase()==pro['id'].toString().toLowerCase()).toList()[0];
         }),
@@ -381,14 +380,14 @@ class _MyWidgetState extends State<AddEditRegistro> {
     });
   }
   setGastos(dynamic x){
-    gasto['km']=x['km'];
-    gasto['desplazamiento']=x['desplazamiento'];
-    gasto['manutencion']=x['manutencion'];
-    gasto['alojamiento']=x['alojamiento'];
-    c_km.text=gasto['km'].toString();
-    c_desplazamiento.text=gasto['desplazamiento'].toString();
-    c_manutencion.text=gasto['manutencion'].toString();
-    c_alojamiento.text=gasto['alojamiento'].toString();
+    registro['km']=x['km'];
+    registro['desplazamiento']=x['desplazamiento'];
+    registro['manutencion']=x['manutencion'];
+    registro['alojamiento']=x['alojamiento'];
+    c_km.text=x['km'].toString();
+    c_desplazamiento.text=x['desplazamiento'].toString();
+    c_manutencion.text=x['manutencion'].toString();
+    c_alojamiento.text=x['alojamiento'].toString();
   }
   showGastos(){
     showDialog(context: context, builder: (BuildContext context){
@@ -412,29 +411,16 @@ class _MyWidgetState extends State<AddEditRegistro> {
   setValores(){
     registro['descripcion']=vacio(descripcion)?null:descripcion;
     registro['observaciones']=vacio(observaciones)?null:observaciones;
+    registro['inicio']=getFechaTexto(registro['inicio']);
+    registro['fin']=registro['fin']==null?null:getFechaTexto(registro['fin']);
     var accion=actualizacion?api.put:api.post;
-    accion('Registros',data:getRegistroApi(registro)).then((res)=>{
-      api.post('Gastos',data:gasto)
-    });
+    accion('registros',data:registro);
   }
   @override
   Widget build(BuildContext context) {
     var datos=context.watch<Datos>();
     if ((actualizacion && datos.registros.where((x)=>minuscula(x['id'])==minuscula(registro['id'])).isEmpty) || datos.usuario==null){
       Navigator.of(context).pop();
-    }
-    if (gasto==null){
-      gasto=datos.gastos.where((x)=>x['id_registro']==registro['id']).toList().isEmpty?<String,dynamic>{
-        "id_registro":registro['id'],
-        "km":0.0,
-        "desplazamiento":0.0,
-        "manutencion":0.0,
-        "alojamiento":0.0
-      }:datos.gastos.where((x)=>x['id_registro']==registro['id']).toList()[0];
-      c_km=TextEditingController(text: "${gasto['km']}");
-      c_desplazamiento=TextEditingController(text: "${gasto['desplazamiento']}");
-      c_manutencion=TextEditingController(text: "${gasto['manutencion']}");
-      c_alojamiento=TextEditingController(text: "${gasto['alojamiento']}");
     }
     List<dynamic> clientes_con_proyectos(){
       return datos.clientes.where((x)=>datos.centros.where((y)=>minuscula(y['id_cliente'])==minuscula(x['id']) && datos.proyectos.where((z)=>minuscula(z['id_centro'])==minuscula(y['id'])).isNotEmpty).isNotEmpty).toList();
@@ -475,10 +461,10 @@ class _MyWidgetState extends State<AddEditRegistro> {
       Input(value: descripcion,label: "Descripción",onChanged: (s){descripcion=s;},tipo: TextInputType.multiline,),
       Input(controller: controlador_observaciones,value: observaciones,label: "Observaciones",onChanged: (s){observaciones=s;},tipo: TextInputType.multiline,),
       ElevatedButton(onPressed: (){showObservaciones();}, child: Text("Historial de Observaciones")),
-      Input(controller: c_km,value: gasto['km'].toString(),label: "Km",onChanged: (s){gasto['km']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-      Input(controller: c_desplazamiento,value: gasto['desplazamiento'].toString(),label: "Desplazamiento",onChanged: (s){gasto['desplazamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-      Input(controller: c_manutencion,value: gasto['manutencion'].toString(),label: "Manutencion",onChanged: (s){gasto['manutencion']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-      Input(controller: c_alojamiento,value: gasto['alojamiento'].toString(),label: "Alojamiento",onChanged: (s){gasto['alojamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+      Input(controller: c_km,value: registro['km'].toString(),label: "Km",onChanged: (s){registro['km']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+      Input(controller: c_desplazamiento,value: registro['desplazamiento'].toString(),label: "Desplazamiento",onChanged: (s){registro['desplazamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+      Input(controller: c_manutencion,value: registro['manutencion'].toString(),label: "Manutencion",onChanged: (s){registro['manutencion']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+      Input(controller: c_alojamiento,value: registro['alojamiento'].toString(),label: "Alojamiento",onChanged: (s){registro['alojamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
       ElevatedButton(onPressed: (){showGastos();}, child: Text("Historial de Gastos")),
     ]),
     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,children: [

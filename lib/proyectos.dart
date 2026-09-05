@@ -85,14 +85,15 @@ class _MyWidgetState extends State<Proyectos> {
       "observaciones":null,
       "id_usuario":d.usuario['id']
     };
-    api.post('Registros',data: nuevo);
+    api.post('registros',data: nuevo);
     Fluttertoast.showToast(msg: "Registro añadido");
   }
   void terminar(dynamic x){
     var d=context.read<Datos>();
-    dynamic r=getRegistroApi(d.getRegistroSinTerminar(x));
+    dynamic r=Map<String,dynamic>.from(d.getRegistroSinTerminar(x));
+    r['inicio']=getFechaTexto(r['inicio']);
     r['fin']=getFechaTexto(getTextoFecha2(DateTime.now()));
-    api.put('Registros',data: r);
+    api.put('registros',data: r);
   }
   void edit(dynamic x){
     showDialog(barrierDismissible: false,context: context, builder: (BuildContext context){
@@ -105,13 +106,11 @@ class _MyWidgetState extends State<Proyectos> {
   void add(){
     var d=context.read<Datos>();
     Map<String,dynamic> nuevo={
-      "id":Uuid().v4(),
       "nombre":"",
       "id_centro":d.centros[0]['id'],
-      "descripcion":"",
+      "descripcion":null,
       "inicio":getFechaTexto(getTextoFecha2(DateTime.now())),
-      "fin":null,
-      "abierto":true
+      "fin":null
     };
     showDialog(barrierDismissible: false,context: context, builder: (BuildContext context){
       return AlertDialog(
@@ -139,7 +138,7 @@ class _MyWidgetState extends State<Proyectos> {
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
           x['fin']=getFechaTexto(getTextoFecha2(DateTime.now()));
           x['abierto']=false;
-          api.put('Proyectos',data: x);
+          api.put('proyectos',data: x);
         })
       }
     });
@@ -162,7 +161,7 @@ class _MyWidgetState extends State<Proyectos> {
     }).then((res)=>{
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
-          api.delete('Proyectos/${x['id']}');
+          api.delete('proyectos/${x['id']}');
         })
       }
     });

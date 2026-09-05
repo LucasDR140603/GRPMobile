@@ -110,7 +110,7 @@ class _MyWidgetState extends State<MyApp> {
               if (usuario!=null)
                 PopupMenuButton<String>(
                   padding: EdgeInsetsGeometry.fromLTRB(5, 5, 5, 5),
-                  icon: Row(spacing: 10,children:[Text(usuario['nick'],style: TextStyle(color: Colors.black),),ClipRRect(borderRadius: BorderRadius.circular(2000),child: SizedBox(width: 45,height: 45,child:d.perfil==null?Image.asset("assets/img/ic_user.png",fit: BoxFit.cover,):Image.memory(fit:BoxFit.cover,d.perfil!)))]),
+                  icon: Row(spacing: 10,children:[Text(usuario['nick'],style: TextStyle(color: Colors.black),),ClipRRect(borderRadius: BorderRadius.circular(2000),child: SizedBox(child:Image.network(width: 45,height: 45,fit:BoxFit.fill,'${getUrlApi()}perfiles/${usuario['perfil'] ?? 'default.png'}')))]),
                   onSelected:(value)=>{
                     if (value==titulo_datos_usuario){
                       setPage(titulo_datos_usuario)

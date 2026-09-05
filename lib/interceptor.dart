@@ -25,7 +25,7 @@ class MyInterceptor extends Interceptor{
     }
     try{
       final res=await _dio.post(
-        "Refresh",
+        "refresh",
         data:{
           "refreshToken":TokenService.refreshToken
         }

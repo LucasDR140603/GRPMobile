@@ -31,44 +31,44 @@ class _MyWidgetState extends State<AddEditProyecto> {
         cenFiltrados.value=context.read<Datos>().centros.where((x)=>minuscula(x['id_cliente'])==minuscula(cliente.value['id'])).toList();
       }
     });
-      centro.addListener((){
-        proyecto['id_centro']=centro.value['id'];
-        setState((){
+    centro.addListener((){
+      proyecto['id_centro']=centro.value['id'];
+      setState((){
 
-        });
       });
-      cliFiltrados.addListener((){
-        if (!cliFiltrados.value.contains(cliente.value)){
-          if (cliFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(cliente.value['id'])).isNotEmpty){
-            cliente.value=cliFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(cliente.value['id'])).toList()[0];
-          }
-          else{
-            cliente.value=cliFiltrados.value[0];
-          }
+    });
+    cliFiltrados.addListener((){
+      if (!cliFiltrados.value.contains(cliente.value)){
+        if (cliFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(cliente.value['id'])).isNotEmpty){
+          cliente.value=cliFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(cliente.value['id'])).toList()[0];
         }
-      });
-      cenFiltrados.addListener((){
-        if (!cenFiltrados.value.contains(centro.value)){
-          if (cenFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(centro.value['id'])).isNotEmpty){
-            centro.value=cenFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(centro.value['id'])).toList()[0];
-          }
-          else{
-            centro.value=cenFiltrados.value[0];
-          }
+        else{
+          cliente.value=cliFiltrados.value[0];
         }
-      });
+      }
+    });
+    cenFiltrados.addListener((){
+      if (!cenFiltrados.value.contains(centro.value)){
+        if (cenFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(centro.value['id'])).isNotEmpty){
+          centro.value=cenFiltrados.value.where((x)=>minuscula(x['id'])==minuscula(centro.value['id'])).toList()[0];
+        }
+        else{
+          centro.value=cenFiltrados.value[0];
+        }
+      }
+    });
   }
   void postCliente(dynamic cli,dynamic cen,BuildContext parentContext)async{
     try{
-      await api.post('Clientes',data: cli);
+      await api.post('clientes',data: cli);
       try{
-        await api.post('Centros',data: cen);
+        await api.post('centros',data: cen);
         cliente.value=context.read<Datos>().getCliente(cli['id']);
         Navigator.of(context).pop();
         Navigator.of(parentContext).pop();
       }
       catch(ex){
-        api.delete('Clientes/${cli['id']}');
+        api.delete('clientes/${cli['id']}');
         error(context, "Centro ya existente");
       }
     }
@@ -78,7 +78,7 @@ class _MyWidgetState extends State<AddEditProyecto> {
   }
   void postCentro(dynamic cen,BuildContext parentContext)async{
     try{
-      await api.post('Centros',data: cen);
+      await api.post('centros',data: cen);
       centro.value=context.read<Datos>().getCentro(cen['id']);
       Navigator.of(context).pop();
       Navigator.of(parentContext).pop();
@@ -182,15 +182,16 @@ class _MyWidgetState extends State<AddEditProyecto> {
     centro.value=x;
   }
   setValores()async{
-    if (vacio(nombre) || vacio(descripcion)){
-      error(context, 'Nombre y descripción obligatorios');
+    if (vacio(nombre)){
+      error(context, 'Nombre y obligatorio');
     }
     else{
+      proyecto['inicio']=proyecto['inicio'].replaceAll('T',' ');
       proyecto['nombre']=nombre;
-      proyecto['descripcion']=descripcion;
+      proyecto['descripcion']=vacio(descripcion)?null:descripcion;
       var accion=actualizacion?api.put:api.post;
       try{
-        await accion('Proyectos',data:proyecto);
+        await accion('proyectos',data:proyecto);
         Navigator.of(context).pop();
       }
       catch(e){
@@ -205,7 +206,7 @@ class _MyWidgetState extends State<AddEditProyecto> {
       centro.value=datos.getCentroByProyecto(proyecto);
       cliente.value=datos.getClienteByProyecto(proyecto);
       nombre=proyecto['nombre'];
-      descripcion=proyecto['descripcion'];
+      descripcion=proyecto['descripcion'] ?? "";
     }
     cliFiltrados.value=datos.getClientesConCentro();
     cenFiltrados.value=datos.centros.where((x)=>minuscula(x['id_cliente'])==minuscula(cliente.value['id'])).toList();

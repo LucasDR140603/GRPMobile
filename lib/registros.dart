@@ -4,7 +4,6 @@ import 'package:grp/datos.dart';
 import 'package:grp/input.dart';
 import 'package:grp/item.dart';
 import 'package:provider/provider.dart';
-import 'package:uuid/uuid.dart';
 import 'variables.dart';
 class Registros extends StatefulWidget {
   const Registros({super.key});
@@ -139,26 +138,23 @@ class _MyWidgetState extends State<Registros> {
       );
     });
   }
-  Map<String,dynamic> getRegistroApi(dynamic x){
-    return {
-      "id":x['id'],
-      "id_proyecto":x['id_proyecto'],
-      "inicio":getFechaTexto(x['inicio']),
-      "fin":x['fin']==null?null:getFechaTexto(x['fin']),
-      "descripcion":x['descripcion'],
-      "observaciones":x['observaciones'],
-      "id_usuario":x['id_usuario']
-    };
+  dynamic formatearFechas(Map<String,dynamic> x){
+    dynamic y={...x};
+    y['inicio']=getFechaTexto(x['inicio']);
+    y['fin']=x['fin']==null?null:getFechaTexto(x['fin']);
+    return y;
   }
   void showDescripcion(dynamic x){
     String descripcion=x['descripcion']??"";
     showDialog(context: context, builder: (BuildContext context){
       return AlertDialog(
         title: Text("Descripción"),
-        content: Input(value: descripcion,label: "Descripción",onChanged: (s){descripcion=s;},tipo: TextInputType.multiline,),
+        content: column([Input(value: descripcion,label: "Descripción",onChanged: (s){descripcion=s;},tipo: TextInputType.multiline,)]),
         actions: [
           TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text("Cancelar")),
-          TextButton(onPressed: (){Navigator.of(context).pop();x['descripcion']=vacio(descripcion)?null:descripcion;api.put('Registros',data: getRegistroApi(x));}, child: Text("Confirmar")),
+          TextButton(onPressed: (){Navigator.of(context).pop();
+          x['descripcion']=vacio(descripcion)?null:descripcion;
+          api.put('registros',data: formatearFechas(x));}, child: Text("Confirmar")),
         ],
       );
     });
@@ -186,26 +182,24 @@ class _MyWidgetState extends State<Registros> {
           ]),
           actions: [
             TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text("Cancelar")),
-            TextButton(onPressed: (){Navigator.of(context).pop();x['observaciones']=vacio(observaciones)?null:observaciones;api.put('Registros',data: getRegistroApi(x));}, child: Text("Confirmar")),
+            TextButton(onPressed: (){Navigator.of(context).pop();x['observaciones']=vacio(observaciones)?null:observaciones;api.put('registros',data: formatearFechas(x));}, child: Text("Confirmar")),
           ],
         );
     });
   }
   void showGastos(dynamic x){
-    var datos=context.read<Datos>();
-    dynamic gasto=datos.getGasto(x);
-    TextEditingController c_km=TextEditingController(text: gasto['km'].toString());
-    TextEditingController c_desplazamiento=TextEditingController(text: gasto['desplazamiento'].toString());
-    TextEditingController c_manutencion=TextEditingController(text: gasto['manutencion'].toString());
-    TextEditingController c_alojamiento=TextEditingController(text: gasto['alojamiento'].toString());
+    TextEditingController c_km=TextEditingController(text: x['km'].toString());
+    TextEditingController c_desplazamiento=TextEditingController(text: x['desplazamiento'].toString());
+    TextEditingController c_manutencion=TextEditingController(text: x['manutencion'].toString());
+    TextEditingController c_alojamiento=TextEditingController(text: x['alojamiento'].toString());
     showDialog(context: context, builder: (BuildContext context){
       return AlertDialog(
         title: Text("Gastos"),
         content: column(ph: 0,[
-          Input(controller: c_km,value: gasto['km'].toString(),label: "Km",onChanged: (s){gasto['km']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-          Input(controller: c_desplazamiento,value: gasto['desplazamiento'].toString(),label: "Desplazamiento",onChanged: (s){gasto['desplazamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-          Input(controller: c_manutencion,value: gasto['manutencion'].toString(),label: "Manutencion",onChanged: (s){gasto['manutencion']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
-          Input(controller: c_alojamiento,value: gasto['alojamiento'].toString(),label: "Alojamiento",onChanged: (s){gasto['alojamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+          Input(controller: c_km,value: x['km'].toString(),label: "Km",onChanged: (s){x['km']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+          Input(controller: c_desplazamiento,value: x['desplazamiento'].toString(),label: "Desplazamiento",onChanged: (s){x['desplazamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+          Input(controller: c_manutencion,value: x['manutencion'].toString(),label: "Manutencion",onChanged: (s){x['manutencion']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
+          Input(controller: c_alojamiento,value: x['alojamiento'].toString(),label: "Alojamiento",onChanged: (s){x['alojamiento']=double.parse("0${s}".replaceAll(',', '.').replaceAll('-', ''));},tipo: TextInputType.numberWithOptions(),),
           ElevatedButton(onPressed: (){
             showDialog(context: context, builder: (BuildContext context){
               return AlertDialog(
@@ -217,14 +211,14 @@ class _MyWidgetState extends State<Registros> {
                   showCheckboxColumn: false,
                   columns: [DataColumn(label: Text("Km")),DataColumn(label:Text("Desplazamiento")),DataColumn(label:Text("Manutención")),DataColumn(label:Text("Alojamiento"))],
                   rows: List<DataRow>.from(sincronizada.map((e)=>(DataRow(onSelectChanged: (b){Navigator.of(context).pop();
-                      gasto['km']=e['km'];
-                      gasto['desplazamiento']=e['desplazamiento'];
-                      gasto['manutencion']=e['manutencion'];
-                      gasto['alojamiento']=e['alojamiento'];
-                      c_km.text=gasto['km'].toString();
-                      c_desplazamiento.text=gasto['desplazamiento'].toString();
-                      c_manutencion.text=gasto['manutencion'].toString();
-                      c_alojamiento.text=gasto['alojamiento'].toString();
+                      x['km']=e['km'];
+                      x['desplazamiento']=e['desplazamiento'];
+                      x['manutencion']=e['manutencion'];
+                      x['alojamiento']=e['alojamiento'];
+                      c_km.text=x['km'].toString();
+                      c_desplazamiento.text=x['desplazamiento'].toString();
+                      c_manutencion.text=x['manutencion'].toString();
+                      c_alojamiento.text=x['alojamiento'].toString();
                   },cells: [
                     DataCell(Text(e['km'].toString())),
                     DataCell(Text(e['desplazamiento'].toString())),
@@ -239,18 +233,19 @@ class _MyWidgetState extends State<Registros> {
         ]),
         actions: [
           TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text("Cancelar")),
-          TextButton(onPressed: (){Navigator.of(context).pop();api.post('Gastos',data:gasto);}, child: Text("Confirmar")),
+          TextButton(onPressed: (){Navigator.of(context).pop();api.put('registros',data:formatearFechas(x));}, child: Text("Confirmar")),
         ],
       );
     }); 
   }
   void terminar(x){
-    dynamic r_api=getRegistroApi(x);
+    dynamic r_api=Map<String,dynamic>.from(x);
+    r_api['inicio']=getFechaTexto(r_api['inicio']);
     r_api['fin']=getFechaTexto(getTextoFecha2(DateTime.now()));
-    api.put('Registros',data:r_api);
+    api.put('registros',data:r_api);
   }
   void borrar(x){
-    api.delete('Registros/${x['id']}');
+    api.delete('registros/${x['id']}');
   }
   add(){
     DateTime actual=DateTime.now();
@@ -261,7 +256,6 @@ class _MyWidgetState extends State<Registros> {
     List<dynamic> proyectos=d.proyectos;
     dynamic usuario=d.usuario;
     Map<String,dynamic> nuevo={
-      "id":Uuid().v4(),
       "cliente":hay_registros?registros[0]['cliente']:clientes[0]['nombre'],
       "centro":hay_registros?registros[0]['centro']:centros[0]['nombre'],
       "proyecto":hay_registros?registros[0]['proyecto']:proyectos[0]['nombre'],
@@ -274,6 +268,10 @@ class _MyWidgetState extends State<Registros> {
       "fin":inicio.compareTo(getFecha0(actual))<0?"${inicio.day.toString().padLeft(2,"0")}/${inicio.month.toString().padLeft(2,"0")}/${inicio.year} ${registros.where((x)=>getFecha0(getFecha(x['inicio']))==inicio && x['fin']!=null).toList().isNotEmpty?getHora(getFecha(registros.where((x)=>getFecha0(getFecha(x['inicio']))==inicio && x['fin']!=null).toList()[0]['fin'])):getHora(actual)}":null,
       "descripcion":null,
       "observaciones":null,
+      "km":0,
+      "desplazamiento":0,
+      "manutencion":0,
+      "alojamiento":0
     };
     showDialog(barrierDismissible: false,context: context, builder: (BuildContext context){
       return AlertDialog(

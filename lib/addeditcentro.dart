@@ -42,7 +42,7 @@ class _MyWidgetState extends State<AddEditCentro> {
   }
   void postCliente(dynamic cli,BuildContext parentContext)async{
     try{
-      await api.post('Clientes',data: cli);
+      await api.post('clientes',data: cli);
       cliente.value=context.read<Datos>().getCliente(cli['id']);
       Navigator.of(context).pop();
       Navigator.of(parentContext).pop();
@@ -114,7 +114,7 @@ class _MyWidgetState extends State<AddEditCentro> {
       centro['nombre']=nombre;
       var accion=actualizacion?api.put:api.post;
       try{
-        await accion('Centros',data:centro);
+        await accion('centros',data:centro);
         Navigator.of(context).pop();
       }
       catch(e){

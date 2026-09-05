@@ -1,3 +1,5 @@
+import 'package:intl_phone_field/phone_number.dart';
+
 import 'apiclient.dart';
 import 'package:flutter/material.dart';
 const Color gold=Color.fromARGB(255, 255, 215, 0);
@@ -13,10 +15,10 @@ const Color transparent=Color.fromARGB(0,0,0,0);
 const int cod_error=500;
 const int cod_acierto=200;
 bool secure=true;
-const String authapi='/webapi/api/';
+const String authapi='/webapi/';
 
 String getUrl(){
-  return secure?'www.asinova.es':'10.0.2.2:81';
+  return secure?'www.asinova.es':'10.0.2.2:8081';
 }
 Uri getUri(String authority, String path){
   var uri=secure?Uri.https:Uri.http;
@@ -109,14 +111,17 @@ bool comprobar_clave(String texto){
   return texto.replaceAll(" ", "").length>=8 && texto.toLowerCase()!=texto && texto.toUpperCase()!=texto && numeros.hasMatch(texto) && simbolos.hasMatch(texto);
 }
 bool comprobar_telefono(String texto){
-  return texto.replaceAll(" ", "").length==9 && numeros.hasMatch(texto) && texto.toLowerCase()==texto && texto.toUpperCase()==texto && !simbolos.hasMatch(texto);
+  bool valido=true;
+  try{
+    valido=PhoneNumber.fromCompleteNumber(completeNumber: texto).isValidNumber();
+  }
+  catch (NumberTooShortException){
+    valido=false;
+  }
+  return valido;
 }
 bool vacio(String texto){
   return texto.replaceAll(" ", "").isEmpty;
-}
-Future<List<dynamic>> usuarios_sin_perfil({bool cerrados=false})async{
-  var res=await api.get('Usuarios/sin-perfil${cerrados?'/abierto-cerrado':''}');
-  return List.castFrom(res.data);
 }
 Widget text(String texto,{Color color=light,double size=15,bool subrayado=false,TextAlign align=TextAlign.start}){
   return Text(texto,textAlign: align,style: TextStyle(color: color,fontSize: size,decoration: subrayado?TextDecoration.underline:TextDecoration.none,decorationColor: color),);
@@ -175,7 +180,6 @@ String getStrFechaSinSegundos(String texto){
   List<String> hms=texto.split(" ")[1].split(":");
   return amd+" "+hms[0]+":"+hms[1];
 }
-
 String getFechaTextoDia(String texto){
   return texto.split(" ")[0];
 }

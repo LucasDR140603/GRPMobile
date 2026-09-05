@@ -23,7 +23,7 @@ class _MyWidgetState extends State<AddEditCliente> {
       cliente['nombre']=nombre;
       var accion=actualizacion?api.put:api.post;
       try{
-        await accion('Clientes',data:cliente);
+        await accion('clientes',data:cliente);
         Navigator.of(context).pop();
       }
       catch(e){

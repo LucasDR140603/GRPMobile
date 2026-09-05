@@ -42,14 +42,14 @@ class _MyWidgetState extends State<Usuarios> {
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
           x['operativo']=false;
-          api.put('Usuarios',data: x);
+          api.put('usuarios',data: x);
         })
       }
     });
   }
   void cambiar_administrador(dynamic x){
     x['administrador']=!x['administrador'];
-    api.put('Usuarios',data: x);
+    api.put('usuarios',data: x);
   }
   void eliminar(dynamic x){
     bool confirmar=false;
@@ -69,7 +69,7 @@ class _MyWidgetState extends State<Usuarios> {
     }).then((res)=>{
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
-          api.delete('Usuarios/${x['id']}');
+          api.delete('usuarios/${x['id']}');
         })
       }
     });
@@ -107,7 +107,8 @@ class _MyWidgetState extends State<Usuarios> {
         return column(expand: true,spacing: 15,List<Item>.from(mostrables.map((x){
           bool selected=u.value==x;
           Color text_color=selected?black:light;
-          return Item(key: keys[mostrables.indexOf(x)],selected: selected,(){if(minuscula(x['id'])!=minuscula(datos.usuario['id'])){seleccionar(x);}}, x['nick'], 
+          return Item(key: keys[mostrables.indexOf(x)],selected: selected,(){if(minuscula(x['id'])!=minuscula(datos.usuario['id'])){seleccionar(x);}}, x['nick'],
+            img:ClipRRect(borderRadius:BorderRadius.circular(2000),child:SizedBox(child:Image.network(fit: BoxFit.fill,width: 70,height: 70,'${getUrlApi()}perfiles/${x['perfil'] ?? 'default.png'}'))),
             Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
               text('${x['nombre']} ${x['apellido1']} ${x['apellido2']}',color: text_color),
               Row(spacing: 5,children: [Icon(Icons.email,size: 15,color: text_color,),text(x['email'],color:text_color)],),

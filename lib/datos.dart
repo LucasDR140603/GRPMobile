@@ -1,18 +1,15 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:grp/socket.dart';
 import 'package:grp/tockenservice.dart';
 import 'package:grp/variables.dart';
 import 'package:dio/dio.dart';
+import 'package:intl_phone_field/phone_number.dart';
 import 'package:socket_io_client/socket_io_client.dart';
-import 'package:uuid/uuid.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:socket_io_client/socket_io_client.dart' as IO;
 class Datos extends ChangeNotifier{
   ValueNotifier<dynamic> _usuario=ValueNotifier(null);
   Socket? socket;
-  Uint8List? perfil;
   bool sesion=false;
   bool cargando=false;
   ValueNotifier<List<dynamic>> _usuarios=ValueNotifier([]);
@@ -20,10 +17,11 @@ class Datos extends ChangeNotifier{
   ValueNotifier<List<dynamic>> _centros=ValueNotifier([]);
   ValueNotifier<List<dynamic>> _proyectos=ValueNotifier([]);
   ValueNotifier<List<dynamic>> _registros=ValueNotifier([]);
-  ValueNotifier<List<dynamic>> _gastos=ValueNotifier([]);
   ValueNotifier<List<String>> lista_observaciones=ValueNotifier([]);
   ValueNotifier<List<dynamic>> lista_gastos=ValueNotifier([]);
   ValueNotifier<String> filtrado=ValueNotifier("");
+  List<String> acciones=['insert','update','delete'];
+  List<String> tablas=['clientes','centros','proyectos','usuarios','registros'];
   void setFiltrado(String str,{bool nl=true}){
     filtrado.value=str;
     if (nl){
@@ -31,18 +29,6 @@ class Datos extends ChangeNotifier{
     }
   }
   Future<void> init()async{
-    _clientes.addListener((){
-      if (_centros.value.where((x)=>_clientes.value.where((y)=>minuscula(y['id'])==minuscula(x['id_cliente'])).isEmpty).isNotEmpty){
-        _centros.value=_centros.value.where((x)=>_clientes.value.where((y)=>minuscula(y['id'])==minuscula(x['id_cliente'])).isNotEmpty).toList();
-        notifyListeners();
-      }
-    });
-    _centros.addListener((){
-      if (_proyectos.value.where((x)=>_centros.value.where((y)=>minuscula(y['id'])==minuscula(x['id_centro'])).isEmpty).isNotEmpty){
-        _proyectos.value=_proyectos.value.where((x)=>_centros.value.where((y)=>minuscula(y['id'])==minuscula(x['id_centro'])).isNotEmpty).toList();
-        notifyListeners();
-      }
-    });
     _proyectos.addListener((){
       if (_registros.value.where((x)=>_proyectos.value.where((y)=>minuscula(y['id'])==minuscula(x['id_proyecto'])).isEmpty).isNotEmpty){
         _registros.value=_registros.value.where((x)=>_proyectos.value.where((y)=>minuscula(y['id'])==minuscula(x['id_proyecto'])).isNotEmpty).toList();
@@ -51,76 +37,24 @@ class Datos extends ChangeNotifier{
     });
     _registros.addListener((){
       lista_observaciones.value=_registros.value.where((x)=>x['observaciones']!=null && _registros.value.where((y)=>_registros.value.indexOf(y)<_registros.value.indexOf(x) && y['observaciones']==x['observaciones']).isEmpty).map((x)=>x['observaciones'].toString()).toList();
-      _gastos.value=_gastos.value.where((x)=>_registros.value.where((y)=>minuscula(y['id'])==minuscula(x['id_registro'])).isNotEmpty).toList();
-      notifyListeners();
-    });
-    _gastos.addListener((){
-      lista_gastos.value=_gastos.value.where((x)=>(gasto_total(x)>0) && _gastos.value.where((y)=>_gastos.value.indexOf(y)<_gastos.value.indexOf(x) && gasto_total(y)==gasto_total(x)).isEmpty).take(10).toList();
+      lista_gastos.value=_registros.value.where((x)=>(gasto_total(x)>0) && _registros.value.where((y)=>_registros.value.indexOf(y)<_registros.value.indexOf(x) && gasto_total(y)==gasto_total(x)).isEmpty).take(10).toList();
       notifyListeners();
     });
     _usuario.addListener((){
       if (_usuario.value!=null){
-        if (_usuario.value['perfil']!=null){
-          perfil=base64Decode(_usuario.value['perfil']);
-          notifyListeners();
-        }
         if (!sesion){
           SocketService.connect().then((res){
             socket=SocketService.socket;
-            socket!.on('postusu',(data){
-              insertar_usuario(data);
+            socket!.onConnect((_){
+              print(socket!.listenersAny());
             });
-            socket!.on('putusu',(data){
-              if (_usuario.value['administrador']){
-                _usuarios.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
-                if (data['operativo']){
-                  insertar_usuario(data);            
-                }
-                else{
-                  _usuarios.value=List.from(_usuarios.value);
-                  notifyListeners();
-                }
-              }
-              if (minuscula(data['id'])==minuscula(_usuario.value['id'])){
-                if (data['operativo']){
-                  _usuario.value={
-                    ...data,
-                    "perfil":_usuario.value['perfil']
-                  };
-                  notifyListeners();
-                }
-                else{
-                  logout();
-                }
-              }
+            socket!.onDisconnect((_){
+              print('Desconectado');
             });
-            socket!.on('putperfil',(data){
-              if (minuscula(data['id'])==minuscula(_usuario.value['id'])){
-                _usuario.value={
-                  ..._usuario.value,
-                  "perfil":data['perfil']
-                };
-                notifyListeners();
-              }
-            });
-            socket!.on('puttok',(data){
-              TokenService.saveToken(data['token']);
-              TokenService.saveRefreshToken(data['refreshToken']);
-            });
-            socket!.on('delusu',(data){
-              if (_usuario.value['administrador']){
-                _usuarios.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data));
-                _usuarios.value=List.from(_usuarios.value);
-                notifyListeners();
-              } 
-              if (minuscula(data)==minuscula(_usuario.value['id'])){
-                logout();
-              }
-            });
-            socket!.on('postcli',(data){
+            socket!.on('insert-clientes',(data){
               insertar_cliente(data);
             });
-            socket!.on('putcli',(data){
+            socket!.on('update-clientes',(data){
               _clientes.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               if (data['abierto']){
                 _registros.value=_registros.value.map((x){
@@ -136,15 +70,15 @@ class Datos extends ChangeNotifier{
                 notifyListeners();
               }
             });
-            socket!.on('delcli',(data){
-              _clientes.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data));
+            socket!.on('delete-clientes',(data){
+              _clientes.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               _clientes.value=List.from(_clientes.value);
               notifyListeners();
             });
-            socket!.on('postcen',(data){
+            socket!.on('insert-centros',(data){
               insertar_centro(data);
             });
-            socket!.on('putcen',(data){
+            socket!.on('update-centros',(data){
               _centros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               if (data['abierto']){
                 _registros.value=_registros.value.map((x){
@@ -162,18 +96,18 @@ class Datos extends ChangeNotifier{
                 notifyListeners();
               }
             });
-            socket!.on('delcen',(data){
-              _centros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data));
+            socket!.on('delete-centros',(data){
+              _centros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               _centros.value=List.from(_centros.value);
               notifyListeners();
             });
-            socket!.on('postpro',(data){
+            socket!.on('insert-proyectos',(data){
               insertar_proyecto(data);
             });
-            socket!.on('putpro',(data){
+            socket!.on('update-proyectos',(data){
               bool existencia=_proyectos.value.where((x)=>minuscula(x['id'])==minuscula(data['id'])).isNotEmpty;
               _proyectos.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
-              if (data['abierto']){
+              if (data['fin']==null){
                 _registros.value=_registros.value.map((x){
                   if(minuscula(x['id_proyecto'])==minuscula(data['id'])){
                     x['cliente']=getClienteByProyecto(data)['nombre'];
@@ -186,7 +120,7 @@ class Datos extends ChangeNotifier{
                 }).toList();
                 insertar_proyecto(data);
                 if (!existencia){
-                  api.get('Usuarios/${_usuario.value['id']}/${data['id']}/Registros/ccpu').then((res)=>{
+                  api.get('usuarios/${_usuario.value['id']}/${data['id']}/registros/ccpu').then((res)=>{
                     _registros.value.addAll(List.castFrom(res.data)),
                     _registros.value.sort((x,y)=>getFechaTexto(y['inicio']).compareTo(getFechaTexto(x['inicio']))),
                     _registros.value=List.from(_registros.value),
@@ -199,47 +133,74 @@ class Datos extends ChangeNotifier{
                 notifyListeners();
               }
             });
-            socket!.on('delpro',(data){
-              _proyectos.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data));
+            socket!.on('delete-proyectos',(data){
+              _proyectos.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               _proyectos.value=List.from(_proyectos.value);
               notifyListeners();
             });
-            socket!.on('postreg',(data){
+            socket!.on('insert-usuarios',(data){
+              insertar_usuario(data);
+            });
+            socket!.on('update-usuarios',(data){
+              if (_usuario.value['administrador']){
+                _usuarios.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
+                if (data['operativo']){
+                  insertar_usuario(data);            
+                }
+                else{
+                  _usuarios.value=List.from(_usuarios.value);
+                  notifyListeners();
+                }
+              }
+              if (minuscula(data['id'])==minuscula(_usuario.value['id'])){
+                if (data['operativo']){
+                  _usuario.value=data;
+                  notifyListeners();
+                }
+                else{
+                  logout();
+                }
+              }
+            });
+            socket!.on('delete-usuarios',(data){
+              if (_usuario.value['administrador']){
+                _usuarios.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
+                _usuarios.value=List.from(_usuarios.value);
+                notifyListeners();
+              }
+              if (minuscula(data['id'])==minuscula(_usuario.value['id'])){
+                logout();
+              }
+            });
+            socket!.on('insert-registros',(data){
               if (minuscula(data['id_usuario'])==minuscula(_usuario.value['id'])){
                 insertar_registro(data);
               }
             });
-            socket!.on('putreg',(data){
+            socket!.on('update-registros',(data){
               if (minuscula(data['id_usuario'])==minuscula(_usuario.value['id'])){
                 _registros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
                 insertar_registro(data);
               }
             });
-            socket!.on('delreg',(data){
-              _registros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data));
+            socket!.on('delete-registros',(data){
+              _registros.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
               _registros.value=List.from(_registros.value);
               notifyListeners();
             });
-            socket!.on('postgas',(data){
-              _gastos.value.removeWhere((x)=>minuscula(x['id_registro'])==minuscula(data['id_registro']));
-              _gastos.value.add(data);
-              _gastos.value=List.from(_gastos.value);
-              notifyListeners();
-            });
+            print(socket!.listenersAny());
             cargar_datos();
           });
         }
       }
       else{
         filtrado.value='';
-        perfil=null;
         socket?.clearListeners();
-        _usuarios.value=[];
         _clientes.value=[];
         _centros.value=[];
         _proyectos.value=[];
+        _usuarios.value=[];
         _registros.value=[];
-        _gastos.value=[];
         notifyListeners();
       }
       sesion=_usuario.value!=null;
@@ -247,7 +208,7 @@ class Datos extends ChangeNotifier{
     });
     if (TokenService.refreshToken!=null){
       try{
-        _usuario.value=(await api.post('Usuario')).data;
+        _usuario.value=(await api.post('usuario')).data;
       }
       catch(ex){
         await TokenService.clear();
@@ -259,13 +220,12 @@ class Datos extends ChangeNotifier{
     cargando=true;
     notifyListeners();
     if (_usuario.value['administrador']){
-      _usuarios.value=await getLista('Usuarios/sin-perfil');
+      _usuarios.value=await getLista('usuarios');
     }
-    _clientes.value=await getLista('Clientes');
-    _centros.value=await getLista('Centros');
-    _proyectos.value=await getLista('Proyectos/orden-cc');
-    _registros.value=await getLista('Usuarios/${_usuario.value['id']}/Registros/ccpu');
-    _gastos.value=await getLista('Usuarios/${_usuario.value['id']}/Gastos');
+    _clientes.value=await getLista('clientes');
+    _centros.value=await getLista('centros');
+    _proyectos.value=await getLista('proyectos/orden-cc');
+    _registros.value=await getLista('usuarios/${_usuario.value['id']}/registros/ccpu');
     cargando=false;
     notifyListeners();
   }
@@ -274,7 +234,7 @@ class Datos extends ChangeNotifier{
     filtrado.value='';
     notifyListeners();
     try{
-      _usuario.value=(await api.post('Usuario')).data;
+      _usuario.value=(await api.post('usuario')).data;
       await cargar_datos();
       notifyListeners();
     }
@@ -365,10 +325,10 @@ class Datos extends ChangeNotifier{
     );
     try{
       var data={'user':user,'clave':clave};
-      var res=await api.post('Login',data: data);
+      var res=await api.post('login',data: data);
       await TokenService.saveToken(res.data['token']);
       await TokenService.saveRefreshToken(res.data['refreshToken']);
-      _usuario.value=(await api.post('Usuario')).data;
+      _usuario.value=res.data['usuario'];
       notifyListeners();
       Navigator.of(context, rootNavigator: true).pop();
     }
@@ -405,9 +365,6 @@ class Datos extends ChangeNotifier{
       else if (vacio(email)){
         mensaje+="Falta el email";
       }
-      else if (vacio(telefono)){
-        mensaje+="Falta el teléfono";
-      }
       else if (!comprobar_telefono(telefono)){
         mensaje+="Teléfono incorrecto";
       }
@@ -415,7 +372,6 @@ class Datos extends ChangeNotifier{
     }
     else{
       Map<String,dynamic> usu={
-        "id":actualizacion?_usuario.value['id']:Uuid().v4(),
         "nombre":nombre,
         "apellido1":apellido1,
         "apellido2":apellido2,
@@ -435,12 +391,12 @@ class Datos extends ChangeNotifier{
       );
       try{
         var accion=actualizacion?api.put:api.post;
-        await accion(actualizacion?'Usuarios':'Register',options:new Options(headers: {"X-register-key":dotenv.env['REGISTER_KEY'],"Content-Type":"application/json"}),data:usu);
+        await accion(actualizacion?'usuarios':'register',options:new Options(headers: {"X-register-key":dotenv.env['REGISTER_KEY'],"Content-Type":"application/json"}),data:usu);
         if (!actualizacion){
-          var res=await api.post('Login',data: {"user":usu['nick'],"clave":usu['clave']});
+          var res=await api.post('login',data: {"user":usu['nick'],"clave":usu['clave']});
           await TokenService.saveToken(res.data['token']);
           await TokenService.saveRefreshToken(res.data['refreshToken']);
-          _usuario.value=(await api.post('Usuario')).data;
+          _usuario.value=res.data['usuario'];
           notifyListeners();
         }
         Navigator.of(context, rootNavigator: true).pop();
@@ -456,26 +412,11 @@ class Datos extends ChangeNotifier{
     _usuario.value=null;
     notifyListeners();
   }
-  double gasto_total(dynamic gasto){
-    return double.parse('0'+gasto['km'].toString())+double.parse('0'+gasto['desplazamiento'].toString())+double.parse('0'+gasto['manutencion'].toString())+double.parse('0'+gasto['alojamiento'].toString());
+  double gasto_total(dynamic x){
+    return double.parse('0'+x['km'].toString())+double.parse('0'+x['desplazamiento'].toString())+double.parse('0'+x['manutencion'].toString())+double.parse('0'+x['alojamiento'].toString());
   }
   bool contieneGastos(dynamic x){
-    bool g=false;
-    if (_gastos.value.where((y)=>minuscula(y['id_registro'])==minuscula(x['id'])).toList().isNotEmpty){
-      dynamic gasto=_gastos.value.where((y)=>minuscula(y['id_registro'])==minuscula(x['id'])).toList()[0];
-      g=gasto_total(gasto)>0;
-    }
-    return g;
-  }
-  Map<String,dynamic> getGasto(dynamic x){
-    bool g=_gastos.value.where((y)=>minuscula(y['id_registro'])==minuscula(x['id'])).toList().isNotEmpty;
-    return g?_gastos.value.where((y)=>minuscula(y['id_registro'])==minuscula(x['id'])).toList()[0]:{
-      "id_registro":x['id'],
-      "km":0.0,
-      "desplazamiento":0.0,
-      "manutencion":0.0,
-      "alojamiento":0.0
-    };
+    return gasto_total(x)>0;
   }
   dynamic getCliente(String id){
     if (_clientes.value.where((x)=>minuscula(x['id'])==minuscula(id)).isEmpty){
@@ -513,5 +454,4 @@ class Datos extends ChangeNotifier{
   List<dynamic> get centros=>_centros.value;
   List<dynamic> get proyectos=>_proyectos.value;
   List<dynamic> get registros=>_registros.value;
-  List<dynamic> get gastos=>_gastos.value;
 }

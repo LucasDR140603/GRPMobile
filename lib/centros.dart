@@ -42,7 +42,6 @@ class _MyWidgetState extends State<Centros> {
   void add(){
     var d=context.read<Datos>();
     Map<String,dynamic> nuevo={
-      "id":Uuid().v4(),
       "nombre":"",
       "id_cliente":d.clientes[0]['id'],
       "abierto":true
@@ -72,7 +71,7 @@ class _MyWidgetState extends State<Centros> {
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
           x['abierto']=false;
-          api.put('Centros',data: x);
+          api.put('centros',data: x);
         })
       }
     });
@@ -95,7 +94,7 @@ class _MyWidgetState extends State<Centros> {
     }).then((res)=>{
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
-          api.delete('Centros/${x['id']}');
+          api.delete('centros/${x['id']}');
         })
       }
     });
@@ -124,7 +123,7 @@ class _MyWidgetState extends State<Centros> {
             error(context, "Faltan Campos");
           }
           else{
-            api.post('Proyectos',data: pro).then((res){
+            api.post('proyectos',data: pro).then((res){
               Fluttertoast.showToast(msg: "Proyecto añadido");
               Navigator.of(context).pop();
             }).catchError((onError){

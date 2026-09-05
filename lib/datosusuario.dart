@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:grp/datos.dart';
 import 'package:grp/socket.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:provider/provider.dart';
 import 'variables.dart';
 import 'input.dart';
@@ -19,7 +18,7 @@ class _MyWidgetState extends State<DatosUsuario> {
   String clave="";
   String clave_repe="";
   Datos? d;
-  double imgsize=100;
+  double imgsize=150;
   XFile? foto;
   List<String> opciones_perfil=['Cámara','Galería'];
   @override
@@ -46,26 +45,39 @@ class _MyWidgetState extends State<DatosUsuario> {
     if (foto==null) return;
     final multipartfile=await MultipartFile.fromFile(foto!.path,filename: foto!.name);
     final formData=FormData.fromMap({
-      "imagen":multipartfile
+      "foto":multipartfile
     });
-    await api.put('Usuarios/${d!.usuario['id']}/Perfil',data: formData);
+    await api.put('usuarios/perfil',data: formData);
   }
   void editar(List<String> campos,String titulo)async{
-    showDialog(context: context, builder: (context){
+    showDialog(barrierDismissible: false,context: context, builder: (context){
       var d=context.read<Datos>();
       List<String> valores=List.from(campos.map((x)=>d.usuario[x.toLowerCase()]));
+      var t=campos.map((x)=>x.toLowerCase()).contains('telefono');
       return AlertDialog(
         title: Text('Editar $titulo'),
-        content: column(List.from(campos.map((x)=>Input(label: x,max:x.toLowerCase()=='telefono'?9:-1,tipo: x.toLowerCase()=='telefono'?TextInputType.phone:x.toLowerCase()=='email'?TextInputType.emailAddress:TextInputType.name,value: valores[campos.indexOf(x)],onChanged: (s){valores[campos.indexOf(x)]=s;},)))),
+        content: t?IntlPhoneField(style: TextStyle(color: gold),cursorColor: gold,decoration: InputDecoration(labelText: 'Nº',enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: lightgold)
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: gold)
+        ),),initialValue: valores[0],onChanged: (phone) {
+          valores[0]=phone.completeNumber;
+        },):column(List.from(campos.map((x)=>Input(label: x,tipo: x.toLowerCase()=='email'?TextInputType.emailAddress:TextInputType.name,value: valores[campos.indexOf(x)],onChanged: (s){valores[campos.indexOf(x)]=s;},)))),
         actions: [TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text('Cancelar')),TextButton(onPressed: ()async{
-          try{
-            for (String campo in campos){
-              await api.put('Usuarios/$campo',data:{'valor':valores[campos.indexOf(campo)]});
-            }
-            Navigator.of(context).pop();
+          if (t && !comprobar_telefono(valores[0])){
+            error(context,'Teléfono incorrecto');
           }
-          catch(e){
-            error(context,'$titulo repetido');
+          else{
+            try{
+              for (String campo in campos){
+                await api.put('usuarios/${campo.toLowerCase()}',data:{'valor':valores[campos.indexOf(campo)]});
+              }
+              Navigator.of(context).pop();
+            }
+            catch(e){
+              error(context,'$titulo repetido');
+            }
           }
         },child: Text('Confirmar'),)],
       );
@@ -88,7 +100,7 @@ class _MyWidgetState extends State<DatosUsuario> {
               error(context,"Las contraseñas no coinciden");
             }
             else{
-              await api.put('Usuarios/Clave',data: {'valor':clave});
+              await api.put('usuarios/clave',data: {'valor':clave});
               Navigator.of(context).pop();
             }
           }
@@ -108,9 +120,9 @@ class _MyWidgetState extends State<DatosUsuario> {
         color: Colors.transparent,
         child: InkWell(
           onTap: show,
-          child: Container(padding: EdgeInsets.all(10),child:ClipRRect(borderRadius: BorderRadius.circular(2000),child:usuario['perfil']==null?Image.asset("assets/img/ic_user.png",width: imgsize,fit: BoxFit.cover,):Image.memory(width: imgsize,height: imgsize,fit:BoxFit.fill,base64Decode(usuario['perfil'])),
+          child: Container(padding: EdgeInsets.all(10),child:ClipRRect(borderRadius: BorderRadius.circular(2000),child:Image.network('${getUrlApi()}perfiles/${usuario['perfil'] ?? 'default.png'}',width: imgsize,height: imgsize,fit: BoxFit.cover,)),
         )),
-      )))),
+      ))),
       ListTile(title: Text(datos.usuario['nick']),trailing: Icon(Icons.edit),onTap:(){editar(['Nick'],'Nick');},),
       ListTile(title: Text('${datos.usuario['nombre']} ${datos.usuario['apellido1']} ${datos.usuario['apellido2']}'),trailing: Icon(Icons.edit),onTap: (){editar(['Nombre','Apellido1','Apellido2'],'Nombre completo');},),
       ListTile(leading: Icon(Icons.email),title: Text(datos.usuario['email']),trailing: Icon(Icons.edit),onTap: (){editar(['Email'],'Email');},),

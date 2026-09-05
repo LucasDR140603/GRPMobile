@@ -66,7 +66,7 @@ class _MyWidgetState extends State<Clientes> {
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
           x['abierto']=false;
-          api.put('Clientes',data: x);
+          api.put('clientes',data: x);
         })
       }
     });
@@ -89,7 +89,7 @@ class _MyWidgetState extends State<Clientes> {
     }).then((res)=>{
       if (confirmar){
         keys[get_mostrables().indexOf(x)].currentState!.mover().then((v){
-          api.delete('Clientes/${x['id']}');
+          api.delete('clientes/${x['id']}');
         })
       }
     });
@@ -113,7 +113,7 @@ class _MyWidgetState extends State<Clientes> {
             error(context, "Nombre obligatorio");
           }
           else{
-            api.post('Centros',data: cen).then((res){
+            api.post('centros',data: cen).then((res){
               Fluttertoast.showToast(msg: "Centro añadido");
               Navigator.of(context).pop();
             }).catchError((onError){

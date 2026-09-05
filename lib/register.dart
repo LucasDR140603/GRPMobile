@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:grp/datos.dart';
 import 'package:grp/input.dart';
 import 'package:grp/variables.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:provider/provider.dart';
 
 class Register extends StatefulWidget {
@@ -19,7 +20,7 @@ class _MyWidgetState extends State<Register> {
   String clave="";
   String clave_repe="";
   String email="";
-  String telefono="";
+  String telefono="+34";
   Datos? datos;
   @override
   void initState() {
@@ -37,7 +38,16 @@ class _MyWidgetState extends State<Register> {
       Input(label: "Contraseña",obscure: true,onChanged: (s){clave=s;},),
       Input(label: "Repetir Contraseña",obscure: true,onChanged: (s){clave_repe=s;},),
       Input(label: "Email",tipo: TextInputType.emailAddress,onChanged: (s){email=s;},),
-      Input(label: "Teléfono",tipo: TextInputType.phone, max:9,onChanged: (s){telefono=s;},),
+      IntlPhoneField(style: TextStyle(color: gold),cursorColor: gold,decoration: InputDecoration(labelText: 'Nº',enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: lightgold)
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: gold)
+        ),),initialValue: telefono,onChanged: (phone) {
+          print(phone.completeNumber);
+          telefono=phone.completeNumber;
+          print(comprobar_telefono(telefono));
+        },),
       TextButton(onPressed: (){datos!.registrar(context,nombre,apellido1,apellido2,nick,clave,clave_repe,email,telefono);}, child: Text("Registrar"))
     ]);
   }
