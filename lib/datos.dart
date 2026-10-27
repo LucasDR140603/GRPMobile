@@ -211,7 +211,9 @@ class Datos extends ChangeNotifier{
         _usuario.value=(await api.post('usuario')).data;
       }
       catch(ex){
-        await TokenService.clear();
+        if (ex is DioException && ([401,403].contains(ex.response?.statusCode))){
+          await TokenService.clear();
+        }
       }
     }
     notifyListeners();
