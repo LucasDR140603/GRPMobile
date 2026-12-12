@@ -11,7 +11,8 @@ class Input extends StatefulWidget {
   final int max;
   final TextInputType tipo;
   final int flex;
-  const Input({super.key,this.value="",this.label="",this.controller,this.onChanged,this.obscure=false,this.max=-1,this.tipo=TextInputType.name,this.flex=1});
+  final TextCapitalization? capitalizacion;
+  const Input({super.key,this.value="",this.label="",this.controller,this.onChanged,this.obscure=false,this.max=-1,this.tipo=TextInputType.name,this.flex=1,this.capitalizacion});
 
   @override
   State<Input> createState() => _MyWidgetState();
@@ -27,6 +28,7 @@ class _MyWidgetState extends State<Input> {
       controller: controller,
       minLines: 1,
       keyboardType:widget.obscure?TextInputType.visiblePassword:widget.tipo,
+      textCapitalization: widget.capitalizacion ?? (widget.obscure || [TextInputType.number,TextInputType.numberWithOptions(decimal: true),TextInputType.numberWithOptions(),TextInputType.phone,TextInputType.emailAddress].contains(widget.tipo) ? TextCapitalization.none : TextCapitalization.sentences),
       maxLength: widget.max==-1?null:widget.max,
       obscureText: widget.obscure && obscure2,
       maxLines: [TextInputType.number,TextInputType.numberWithOptions(decimal: true),TextInputType.phone,TextInputType.emailAddress].contains(widget.tipo)? 1 : (widget.obscure ? 1 : 5),

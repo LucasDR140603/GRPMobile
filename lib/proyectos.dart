@@ -66,7 +66,7 @@ class _MyWidgetState extends State<Proyectos> {
     showDialog(context: context, builder: (BuildContext context){
       return AlertDialog(
         title: Text("Descripción"),
-        content: Input(value: descripcion,label: "Descripción",onChanged: (s){descripcion=s;},tipo: TextInputType.multiline,),
+        content: column([Input(value: descripcion,label: "Descripción",onChanged: (s){descripcion=s;},tipo: TextInputType.multiline,)]),
         actions: [
           TextButton(onPressed: (){Navigator.of(context).pop();}, child: Text("Cancelar")),
           TextButton(onPressed: (){Navigator.of(context).pop();x['descripcion']=vacio(descripcion)?null:descripcion;api.put('Proyectos',data:x);}, child: Text("Confirmar")),

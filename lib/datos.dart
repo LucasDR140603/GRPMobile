@@ -145,7 +145,7 @@ class Datos extends ChangeNotifier{
               if (_usuario.value['administrador']){
                 _usuarios.value.removeWhere((x)=>minuscula(x['id'])==minuscula(data['id']));
                 if (data['operativo']){
-                  insertar_usuario(data);            
+                  insertar_usuario(data);
                 }
                 else{
                   _usuarios.value=List.from(_usuarios.value);
