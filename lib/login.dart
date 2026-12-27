@@ -49,7 +49,7 @@ class _MyWidgetState extends State<Login> {
             title: Text('CÓDIGO DE RECUPERACIÓN'),
             content: Column(mainAxisSize: MainAxisSize.min,children:[
               Text("Código enviado a ${recuperar.data['email']}"),
-              Input(max: 4,tipo: TextInputType.number,onChanged: (s){codigo=s;},),
+              Input(max: 6,tipo: TextInputType.number,onChanged: (s){codigo=s;},),
               // TurnstileWidget(siteKey: dotenv.env['CLAUDFLARE_KEY'].toString(), onToken: (t){
               //   captcha=t;
               // })
